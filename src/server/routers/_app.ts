@@ -1,8 +1,13 @@
 import "server-only";
 
+import { cardRouter } from "@/server/routers/card";
+import { deckRouter } from "@/server/routers/deck";
 import { createTRPCRouter, publicProcedure } from "@/server/trpc";
 
 export const appRouter = createTRPCRouter({
+  deck: deckRouter,
+  card: cardRouter,
+
   /**
    * Phase 1 plumbing check: proves client → tRPC → Supabase round-trip and
    * reports whether the caller has a session. Not part of the product API.

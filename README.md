@@ -7,7 +7,7 @@ StudyForge turns lecture notes into flashcards and schedules your reviews so you
 ## What it does
 
 - **Upload notes, get flashcards.** Upload a lecture PDF and StudyForge extracts the text and uses an LLM to write recall questions with answers, not copies of the slide text.
-- **Edit your cards.** AI-generated cards can be changed or corrected before you study them.
+- **Manage your decks.** Create, edit, and delete decks and cards. You can write cards by hand or correct AI-generated ones before you study them.
 - **Spaced repetition.** After each card you rate how well you remembered it (0–5). The SM-2 algorithm uses that rating to decide when you'll see the card next: soon if you struggled, later if it was easy.
 - **Track mastery.** Each deck shows how many cards are mastered, still being learned, or new.
 - **Share with classmates.** Make a deck public, browse public decks by course, and copy any of them into your own library.

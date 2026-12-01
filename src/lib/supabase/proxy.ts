@@ -1,9 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import type { Database } from "@/lib/database.types";
 import { getSupabaseEnv } from "./env";
 
 /** Path prefixes that require a signed-in user. */
-export const PROTECTED_PREFIXES = ["/dashboard"];
+export const PROTECTED_PREFIXES = ["/dashboard", "/decks"];
 
 /**
  * Refreshes the Supabase session cookie on every request and does an
@@ -14,7 +15,7 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { url, anonKey } = getSupabaseEnv();
 
-  const supabase = createServerClient(url, anonKey, {
+  const supabase = createServerClient<Database>(url, anonKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();

@@ -1,0 +1,46 @@
+import Link from "next/link";
+import { AddCardForm } from "@/components/add-card-form";
+import { CardItem } from "@/components/card-item";
+import { DeleteDeckButton } from "@/components/delete-deck-button";
+import { getMyDeckWithCards } from "@/lib/data";
+
+export default async function DeckPage({ params }: PageProps<"/decks/[deckId]">) {
+  const { deckId } = await params;
+  const deck = await getMyDeckWithCards(deckId);
+
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
+      <div className="flex flex-col gap-1">
+        <Link href="/dashboard" className="text-sm text-zinc-500 hover:underline">
+          ← My decks
+        </Link>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h1 className="text-2xl font-semibold break-words">{deck.title}</h1>
+          <DeleteDeckButton deckId={deck.id} />
+        </div>
+        <p className="flex items-center gap-2 text-sm text-zinc-500">
+          {deck.course_tag && (
+            <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+              {deck.course_tag}
+            </span>
+          )}
+          {deck.cards.length} {deck.cards.length === 1 ? "card" : "cards"}
+        </p>
+      </div>
+
+      <AddCardForm deckId={deck.id} />
+
+      {deck.cards.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-zinc-300 p-8 text-center text-zinc-500 dark:border-zinc-700">
+          No cards yet. Add your first one above.
+        </p>
+      ) : (
+        <ol className="flex flex-col gap-3">
+          {deck.cards.map((card, i) => (
+            <CardItem key={card.id} card={card} index={i + 1} />
+          ))}
+        </ol>
+      )}
+    </main>
+  );
+}
