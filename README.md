@@ -1,55 +1,53 @@
 # StudyForge
 
-Upload lecture notes, get AI-generated flashcards, review them with SM-2 spaced repetition.
-COMP 426 final project.
+StudyForge turns lecture notes into flashcards and schedules your reviews so you study each card right before you'd forget it.
 
-**Stack:** Next.js 16 (App Router, TypeScript, Tailwind) · tRPC v11 · Supabase (Postgres, Auth, Storage) · Zod · Vercel
+**Live app:** https://studyforge-teal-xi.vercel.app
 
-## Progress
+## What it does
 
-| Phase | Scope | Status |
-|---|---|---|
-| 1. Foundation | Next.js + Tailwind scaffold, Supabase schema + RLS, email/password auth, protected routes, tRPC health check | ✅ Done (Vercel deploy pending) |
-| 2. Deck & card CRUD | `deck.create`, `card.update`, my-decks list, deck detail, manual card editing | ⏳ Not started |
-| 3. Upload & AI generation | PDF upload to Storage, text extraction, LLM card generation | ⏳ Not started |
-| 4. Spaced repetition | SM-2 `card.review`, `deck.myQueue`, review session, `progress.summary` | ⏳ Not started |
-| 5. Marketplace | Public toggle, `deck.listPublic`, `deck.copy` | ⏳ Not started |
-| 6. Polish | Loading/empty/error states, mobile check, final production deploy | ⏳ Not started |
+- **Upload notes, get flashcards.** Upload a lecture PDF and StudyForge extracts the text and uses an LLM to write recall questions with answers, not copies of the slide text.
+- **Edit your cards.** AI-generated cards can be changed or corrected before you study them.
+- **Spaced repetition.** After each card you rate how well you remembered it (0–5). The SM-2 algorithm uses that rating to decide when you'll see the card next: soon if you struggled, later if it was easy.
+- **Track mastery.** Each deck shows how many cards are mastered, still being learned, or new.
+- **Share with classmates.** Make a deck public, browse public decks by course, and copy any of them into your own library.
 
-### Phase 1 details
-- **Database:** `profiles`, `decks`, `cards`, `review_logs`, `deck_copies` with Row Level Security on every table, plus a trigger that creates a `profiles` row on sign-up. Applied to the hosted Supabase project via `supabase db push`.
-- **Auth:** Supabase email/password sign-up (with email confirmation), sign-in, sign-out; session kept in cookies and refreshed by `src/proxy.ts`.
-- **Protected routes:** everything under `src/app/(protected)/` requires a verified session.
-- **API:** tRPC v11 with a `protectedProcedure` that takes the user only from the Supabase session. A `health` procedure proves the browser → tRPC → Supabase round-trip.
-- **Verified:** typecheck, lint, production build; RLS blocks anonymous reads/writes; sign-up/sign-in/sign-out tested manually.
+## How it works
 
-## Local development
+1. **Sign in** with email and password (Supabase Auth).
+2. **Create a deck** and upload a PDF. The file is stored in Supabase Storage, its text is extracted on the server, and the LLM's question/answer pairs are saved as cards.
+3. **Review.** Your queue shows cards that are due today plus cards you haven't seen yet. Each grade is saved as a review log that holds the card's next interval, ease factor and due date.
+4. **Share.** Copying a public deck clones its cards into a new deck you own and records where it came from.
 
-Requires Node 20+, Docker, and the [Supabase CLI](https://supabase.com/docs/guides/cli).
+Every table uses Postgres Row Level Security, so users can only read and change their own data, apart from decks that are marked public. The LLM API key and all other secrets stay on the server.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js (App Router), React, TypeScript, Tailwind CSS |
+| API | tRPC with Zod input validation |
+| Database & auth | Supabase (Postgres, Auth, Storage) |
+| Hosting | Vercel |
+
+## Data model
+
+- `profiles`: one per user
+- `decks`: owned by a user, optionally public and tagged with a course
+- `cards`: question/answer pairs in a deck, either `ai_generated` or `manual`
+- `review_logs`: one row per review, with the SM-2 schedule
+- `deck_copies`: records which public deck was copied, and by whom
+
+The schema and access policies are in [`supabase/migrations/`](supabase/migrations/).
+
+## Running locally
+
+Requires Node 20+ and a Supabase project.
 
 ```bash
 npm install
-supabase start                 # boots local Postgres/Auth and applies supabase/migrations
-cp .env.local.example .env.local
-# paste the API URL and anon/publishable key from `supabase status` into .env.local
-npm run dev                    # http://localhost:3000
+cp .env.local.example .env.local   # add your Supabase URL and anon/publishable key
+supabase link --project-ref <your-project-ref>
+supabase db push                   # applies the schema
+npm run dev                        # http://localhost:3000
 ```
-
-Reset the local DB (re-runs all migrations): `supabase db reset`.
-
-## Project layout
-
-| Path | What |
-|---|---|
-| `supabase/migrations/` | Schema + RLS policies (SQL) |
-| `src/server/trpc.ts` | tRPC init, Supabase-session context, `protectedProcedure` |
-| `src/server/routers/` | tRPC routers |
-| `src/app/api/trpc/[trpc]/route.ts` | tRPC HTTP handler |
-| `src/trpc/client.tsx` | tRPC + React Query client provider |
-| `src/lib/supabase/` | Browser, server, and proxy Supabase clients |
-| `src/proxy.ts` | Session refresh + optimistic auth redirect (Next 16's replacement for middleware) |
-| `src/app/(protected)/` | Pages that require sign-in (guarded in `layout.tsx`) |
-
-## Environment variables
-
-See `.env.local.example`. Only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are exposed to the browser; all other secrets are server-only.
