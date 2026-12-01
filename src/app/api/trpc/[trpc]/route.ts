@@ -2,6 +2,9 @@ import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { appRouter } from "@/server/routers/_app";
 import { createTRPCContext } from "@/server/trpc";
 
+// PDF processing (deck.uploadDocument) can take a few minutes for large decks.
+export const maxDuration = 300;
+
 function handler(req: Request) {
   return fetchRequestHandler({
     endpoint: "/api/trpc",

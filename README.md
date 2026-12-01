@@ -42,7 +42,7 @@ The schema and access policies are in [`supabase/migrations/`](supabase/migratio
 
 ## Running locally
 
-Requires Node 20+ and a Supabase project.
+Requires Node 22+ (`nvm use` picks the version in `.nvmrc`), a Supabase project, and an Anthropic API key (`LLM_API_KEY`).
 
 ```bash
 npm install

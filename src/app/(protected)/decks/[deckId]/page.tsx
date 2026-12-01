@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AddCardForm } from "@/components/add-card-form";
 import { CardItem } from "@/components/card-item";
 import { DeleteDeckButton } from "@/components/delete-deck-button";
+import { UploadPdf } from "@/components/upload-pdf";
 import { getMyDeckWithCards } from "@/lib/data";
 
 export default async function DeckPage({ params }: PageProps<"/decks/[deckId]">) {
@@ -28,11 +29,13 @@ export default async function DeckPage({ params }: PageProps<"/decks/[deckId]">)
         </p>
       </div>
 
+      <UploadPdf deckId={deck.id} userId={deck.owner_id} initialCardCount={deck.cards.length} />
+
       <AddCardForm deckId={deck.id} />
 
       {deck.cards.length === 0 ? (
         <p className="rounded-lg border border-dashed border-zinc-300 p-8 text-center text-zinc-500 dark:border-zinc-700">
-          No cards yet. Add your first one above.
+          No cards yet. Upload a PDF or add a card by hand above.
         </p>
       ) : (
         <ol className="flex flex-col gap-3">
