@@ -60,6 +60,13 @@ export async function signUp(
   });
   if (error) return { error: error.message };
 
+  // For an email that's already registered, Supabase sends no email but still
+  // reports success, returning a user with no identities. Say so instead of
+  // telling the person to wait for an email that won't come.
+  if (data.user && data.user.identities?.length === 0) {
+    return { error: "An account with this email already exists. Sign in instead." };
+  }
+
   // With email confirmation enabled (hosted default), no session is returned yet.
   if (!data.session) {
     return { message: "Check your email to confirm your account, then sign in." };
