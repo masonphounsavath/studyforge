@@ -17,7 +17,14 @@ export default async function DeckPage({ params }: PageProps<"/decks/[deckId]">)
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <h1 className="text-2xl font-semibold break-words">{deck.title}</h1>
-          <DeleteDeckButton deckId={deck.id} />
+          <div className="flex items-center gap-2">
+            {deck.cards.length > 0 && (
+              <Link href={`/decks/${deck.id}/review`} className="btn-primary">
+                Study
+              </Link>
+            )}
+            <DeleteDeckButton deckId={deck.id} />
+          </div>
         </div>
         <p className="flex items-center gap-2 text-sm text-zinc-500">
           {deck.course_tag && (

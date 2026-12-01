@@ -206,7 +206,26 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      card_review_state: {
+        Row: {
+          card_id: string | null
+          ease_factor: number | null
+          grade: number | null
+          interval_days: number | null
+          next_due_at: string | null
+          reviewed_at: string | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_logs_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       [_ in never]: never

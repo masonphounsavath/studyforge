@@ -2,11 +2,13 @@ import "server-only";
 
 import { cardRouter } from "@/server/routers/card";
 import { deckRouter } from "@/server/routers/deck";
+import { reviewRouter } from "@/server/routers/review";
 import { createTRPCRouter, publicProcedure } from "@/server/trpc";
 
 export const appRouter = createTRPCRouter({
   deck: deckRouter,
   card: cardRouter,
+  review: reviewRouter,
 
   /**
    * Phase 1 plumbing check: proves client → tRPC → Supabase round-trip and
