@@ -303,7 +303,7 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      copy_public_deck: { Args: { p_deck_id: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never

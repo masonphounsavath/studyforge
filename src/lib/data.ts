@@ -136,3 +136,112 @@ export async function getStudyCards(deckId: string) {
 
   return { deck: { id: deck.id, title: deck.title }, cards };
 }
+
+// ─── Marketplace ─────────────────────────────────────────────────────────────
+
+/**
+ * Public decks for the browse page, newest first. Optional filters: an exact
+ * course tag and a case-insensitive title search.
+ */
+export async function getPublicDecks({ course, q }: { course?: string; q?: string }) {
+  const user = await requireUser();
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("decks")
+    .select("id, title, course_tag, owner_id, created_at, cards(count), profiles(full_name)")
+    .eq("is_public", true)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (course) query = query.eq("course_tag", course);
+  if (q) query = query.ilike("title", `%${q.replace(/[\\%_]/g, "\\$&")}%`);
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+
+  return data.map(({ cards, profiles, ...deck }) => ({
+    ...deck,
+    cardCount: cards[0]?.count ?? 0,
+    authorName: profiles?.full_name ?? null,
+    isMine: deck.owner_id === user.id,
+  }));
+}
+
+/** Distinct course tags that have at least one public deck, sorted. */
+export async function getPublicCourses() {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("decks")
+    .select("course_tag")
+    .eq("is_public", true)
+    .not("course_tag", "is", null);
+
+  if (error) throw new Error(error.message);
+  return [...new Set(data.map((d) => d.course_tag as string))].sort();
+}
+
+/**
+ * A public deck with its cards, for the preview page, plus the id of your
+ * most recent copy of it (if you've copied it and still have the copy).
+ */
+export async function getPublicDeck(deckId: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+
+  const [deckRes, copyRes] = await Promise.all([
+    supabase
+      .from("decks")
+      .select("id, title, course_tag, owner_id, created_at, cards(id, question, answer), profiles(full_name)")
+      .eq("id", deckId)
+      .eq("is_public", true)
+      .order("created_at", { referencedTable: "cards", ascending: true })
+      .maybeSingle(),
+    supabase
+      .from("deck_copies")
+      .select("copied_deck_id")
+      .eq("original_deck_id", deckId)
+      .eq("copied_by_user_id", user.id)
+      .order("copied_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  if (deckRes.error) {
+    if (deckRes.error.code === "22P02") notFound();
+    throw new Error(deckRes.error.message);
+  }
+  if (!deckRes.data) notFound();
+  if (copyRes.error && copyRes.error.code !== "22P02") throw new Error(copyRes.error.message);
+
+  const { profiles, ...deck } = deckRes.data;
+  return {
+    ...deck,
+    authorName: profiles?.full_name ?? null,
+    isMine: deck.owner_id === user.id,
+    myCopyId: copyRes.data?.copied_deck_id ?? null,
+  };
+}
+
+/**
+ * Where a deck you own was copied from, if it's a copy. The original is only
+ * returned while it's still public.
+ */
+export async function getCopySource(deckId: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("deck_copies")
+    .select("original_deck_id, decks!deck_copies_original_deck_id_fkey(id, title, is_public)")
+    .eq("copied_deck_id", deckId)
+    .eq("copied_by_user_id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === "22P02") notFound();
+    throw new Error(error.message);
+  }
+  const original = data?.decks;
+  return original?.is_public ? { id: original.id, title: original.title } : null;
+}

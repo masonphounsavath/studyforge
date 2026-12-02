@@ -4,7 +4,7 @@ import type { Database } from "@/lib/database.types";
 import { getSupabaseEnv } from "./env";
 
 /** Path prefixes that require a signed-in user. */
-export const PROTECTED_PREFIXES = ["/dashboard", "/decks"];
+export const PROTECTED_PREFIXES = ["/dashboard", "/decks", "/browse"];
 
 /**
  * Refreshes the Supabase session cookie on every request and does an

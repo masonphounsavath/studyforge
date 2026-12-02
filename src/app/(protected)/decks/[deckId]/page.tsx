@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { AddCardForm } from "@/components/add-card-form";
 import { CardItem } from "@/components/card-item";
+import { DeckSharing } from "@/components/deck-sharing";
 import { DeleteDeckButton } from "@/components/delete-deck-button";
 import { ProgressBar } from "@/components/progress-bar";
 import { UploadPdf } from "@/components/upload-pdf";
-import { getDeckProgress, getMyDeckWithCards } from "@/lib/data";
+import { getCopySource, getDeckProgress, getMyDeckWithCards } from "@/lib/data";
 import { masteryPercent } from "@/lib/progress";
 
 export default async function DeckPage({ params }: PageProps<"/decks/[deckId]">) {
   const { deckId } = await params;
-  const [deck, progress] = await Promise.all([
+  const [deck, progress, copiedFrom] = await Promise.all([
     getMyDeckWithCards(deckId),
     getDeckProgress(deckId),
+    getCopySource(deckId),
   ]);
 
   return (
@@ -31,13 +33,21 @@ export default async function DeckPage({ params }: PageProps<"/decks/[deckId]">)
             <DeleteDeckButton deckId={deck.id} />
           </div>
         </div>
-        <p className="flex items-center gap-2 text-sm text-zinc-500">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-500">
           {deck.course_tag && (
             <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
               {deck.course_tag}
             </span>
           )}
           {deck.cards.length} {deck.cards.length === 1 ? "card" : "cards"}
+          {copiedFrom && (
+            <>
+              {" · "}copied from{" "}
+              <Link href={`/browse/${copiedFrom.id}`} className="underline">
+                {copiedFrom.title}
+              </Link>
+            </>
+          )}
         </p>
       </div>
 
@@ -57,6 +67,8 @@ export default async function DeckPage({ params }: PageProps<"/decks/[deckId]">)
           <ProgressBar progress={progress} />
         </section>
       )}
+
+      <DeckSharing deckId={deck.id} isPublic={deck.is_public} courseTag={deck.course_tag} />
 
       <UploadPdf deckId={deck.id} userId={deck.owner_id} initialCardCount={deck.cards.length} />
 

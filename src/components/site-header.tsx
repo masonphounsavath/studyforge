@@ -17,6 +17,9 @@ export async function SiteHeader() {
               <Link href="/dashboard" className="hover:underline">
                 Dashboard
               </Link>
+              <Link href="/browse" className="hover:underline">
+                Browse
+              </Link>
               <form action={signOut}>
                 <button type="submit" className="btn-secondary py-1.5">
                   Sign out

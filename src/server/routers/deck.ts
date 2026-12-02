@@ -2,6 +2,7 @@ import "server-only";
 
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { normalizeCourseTag } from "@/lib/course";
 import { DOCUMENTS_BUCKET, MAX_PDF_PAGES, MAX_SOURCE_TEXT_CHARS } from "@/lib/limits";
 import type { Card, Deck } from "@/lib/types";
 import { toTRPCError } from "@/server/errors";
@@ -23,13 +24,73 @@ export const deckRouter = createTRPCRouter({
         .insert({
           owner_id: ctx.user.id, // from the session, never from input
           title: input.title,
-          course_tag: input.courseTag || null,
+          course_tag: normalizeCourseTag(input.courseTag),
         })
         .select()
         .single();
 
       if (error) throw toTRPCError(error, "Deck");
       return data;
+    }),
+
+  /**
+   * Edits a deck you own: title, course tag, and whether it's public in the
+   * marketplace. Only the fields provided are changed.
+   */
+  update: protectedProcedure
+    .input(
+      z
+        .object({
+          deckId: z.uuid(),
+          title: z.string().trim().min(1, "Title is required.").max(200).optional(),
+          courseTag: z.string().trim().max(50).nullable().optional(),
+          isPublic: z.boolean().optional(),
+        })
+        .refine(
+          (v) => v.title !== undefined || v.courseTag !== undefined || v.isPublic !== undefined,
+          { message: "Nothing to update." },
+        ),
+    )
+    .mutation(async ({ ctx, input }): Promise<Deck> => {
+      // RLS limits updates to the caller's own decks; otherwise zero rows
+      // match and .single() reports NOT_FOUND.
+      const { data, error } = await ctx.supabase
+        .from("decks")
+        .update({
+          ...(input.title !== undefined && { title: input.title }),
+          ...(input.courseTag !== undefined && { course_tag: normalizeCourseTag(input.courseTag) }),
+          ...(input.isPublic !== undefined && { is_public: input.isPublic }),
+        })
+        .eq("id", input.deckId)
+        .eq("owner_id", ctx.user.id)
+        .select()
+        .single();
+
+      if (error) throw toTRPCError(error, "Deck");
+      return data;
+    }),
+
+  /**
+   * Copies a public deck (and its cards) into your library as a new private
+   * deck, recording where it came from. Runs as one database transaction.
+   */
+  copy: protectedProcedure
+    .input(z.object({ deckId: z.uuid() }))
+    .mutation(async ({ ctx, input }): Promise<{ id: string }> => {
+      const { data, error } = await ctx.supabase.rpc("copy_public_deck", {
+        p_deck_id: input.deckId,
+      });
+
+      if (error) {
+        if (error.code === "P0002") {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Deck not found." });
+        }
+        if (error.code === "P0001") {
+          throw new TRPCError({ code: "BAD_REQUEST", message: error.message });
+        }
+        throw toTRPCError(error, "Deck");
+      }
+      return { id: data };
     }),
 
   /** Deletes a deck you own, along with its cards and their review history. */
