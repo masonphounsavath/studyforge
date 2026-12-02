@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AddCardForm } from "@/components/add-card-form";
 import { CardItem } from "@/components/card-item";
 import { DeckSharing } from "@/components/deck-sharing";
+import { DeckTitle } from "@/components/deck-title";
 import { DeleteDeckButton } from "@/components/delete-deck-button";
 import { ProgressBar } from "@/components/progress-bar";
 import { UploadPdf } from "@/components/upload-pdf";
@@ -23,7 +24,7 @@ export default async function DeckPage({ params }: PageProps<"/decks/[deckId]">)
           ← My decks
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h1 className="text-2xl font-semibold break-words">{deck.title}</h1>
+          <DeckTitle deckId={deck.id} title={deck.title} />
           <div className="flex items-center gap-2">
             {deck.cards.length > 0 && (
               <Link href={`/decks/${deck.id}/review`} className="btn-primary">

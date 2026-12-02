@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { HealthCheck } from "@/components/health-check";
 
 export default function Home() {
   return (
@@ -21,8 +20,6 @@ export default function Home() {
           </Link>
         </div>
       </section>
-
-      <HealthCheck />
     </main>
   );
 }

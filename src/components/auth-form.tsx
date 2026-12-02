@@ -31,7 +31,14 @@ export function AuthForm({ mode, action, next }: Props) {
       </label>
 
       <label className="flex flex-col gap-1 text-sm font-medium">
-        Password
+        <span className="flex items-baseline justify-between">
+          Password
+          {!isSignup && (
+            <Link href="/forgot-password" className="text-xs font-normal text-zinc-500 underline">
+              Forgot password?
+            </Link>
+          )}
+        </span>
         <input
           name="password"
           type="password"

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Email-confirmation landing. Supports two link formats:
+ * Landing for links in auth emails (sign-up confirmation and password reset). Supports two link formats:
  *
  * - `?token_hash=…&type=…` (from the customized email template): verified
  *   directly, so it works in any browser or device, including Gmail's in-app
@@ -24,11 +24,15 @@ export async function GET(request: NextRequest) {
 
   if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
-    if (!error) return NextResponse.redirect(`${origin}/dashboard`);
+    // A password-reset link signs the person in, then asks for a new password.
+    if (!error) {
+      return NextResponse.redirect(`${origin}${type === "recovery" ? "/update-password" : "/dashboard"}`);
+    }
   } else if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(`${origin}/dashboard`);
   }
 
+  if (type === "recovery") return NextResponse.redirect(`${origin}/forgot-password?error=expired`);
   return NextResponse.redirect(`${origin}/login?error=auth_callback`);
 }

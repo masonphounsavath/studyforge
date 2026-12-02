@@ -38,15 +38,16 @@ All input is validated on the server, and users can only change their own data (
 
 | Route | File | Loads (from `data.ts`) | What it does |
 |---|---|---|---|
-| `/` | `app/page.tsx` | — | Landing page. `<HealthCheck />` is a dev tool and can be removed. |
+| `/` | `app/page.tsx` | — | Landing page |
 | `/login`, `/signup` | `app/(auth)/…` | — | `AuthForm` + server actions in `app/(auth)/actions.ts` |
+| `/forgot-password`, `/update-password` | `app/(auth)/…` | — | Password reset (`password-forms.tsx`). The reset email link lands on `/update-password`. |
 | `/dashboard` | `app/(protected)/dashboard/page.tsx` | `getMyDecks()` | Summary tiles, create deck, your decks with progress |
 | `/decks/[deckId]` | `app/(protected)/decks/[deckId]/page.tsx` | `getMyDeckWithCards`, `getDeckProgress`, `getCopySource` | Manage one deck: study, share, upload PDF, add/edit/delete cards |
 | `/decks/[deckId]/review` | `…/review/page.tsx` | `getStudyCards(deckId)` | Study session |
 | `/browse` | `app/(protected)/browse/page.tsx` | `getPublicDecks({ course, q })`, `getPublicCourses()` | Marketplace list; filters are URL params `?course=&q=` |
 | `/browse/[deckId]` | `…/browse/[deckId]/page.tsx` | `getPublicDeck(deckId)` | Read-only preview + copy |
 
-Everything under `(protected)` requires sign-in. Signed-out users are redirected to `/login`.
+Everything under `(protected)` requires sign-in. Signed-out users are redirected to `/login`. `app/(protected)/error.tsx` and `app/not-found.tsx` are the error and 404 pages.
 
 ## Components (`src/components`)
 
@@ -58,20 +59,21 @@ Everything under `(protected)` requires sign-in. Signed-out users are redirected
 | Component | Calls | Notes |
 |---|---|---|
 | `create-deck-form.tsx` | `deck.create` | Goes to the new deck on success |
+| `deck-title.tsx` | `deck.update` (`title`) | Deck title with inline Rename |
 | `deck-sharing.tsx` | `deck.update` (`isPublic`, `courseTag`) | Public/private toggle + course field |
 | `delete-deck-button.tsx` | `deck.delete` | Uses `confirm-delete-button.tsx` (two-click confirm, no browser dialog) |
 | `copy-deck-button.tsx` | `deck.copy` | Opens the new copy on success |
 | `add-card-form.tsx`, `card-item.tsx` | `card.create`, `card.update`, `card.delete` | Inline add/edit/delete |
 | `upload-pdf.tsx` | Supabase Storage upload → `deck.uploadDocument` → `deck.generateCards` | **Most fragile.** Has upload/processing stages and polls for new cards. Restyle only. |
 | `review-session.tsx` | `review.submit` | Show answer → Forgot / Hard / Got it (keys Space, 1–3), shuffle, Study again. Ratings save in the background so there's no wait between cards. Keep that behavior. |
-| `auth-form.tsx` | server actions `signIn` / `signUp` | |
+| `auth-form.tsx`, `password-forms.tsx` | server actions `signIn`, `signUp`, `requestPasswordReset`, `updatePassword` | |
 
 ## API reference (tRPC)
 
 | Procedure | Input | Returns |
 |---|---|---|
 | `deck.create` | `{ title, courseTag? }` | the deck |
-| `deck.update` | `{ deckId, title?, courseTag? (string \| null), isPublic? }` | the deck. **Not used in the UI yet; use it for deck renaming.** |
+| `deck.update` | `{ deckId, title?, courseTag? (string \| null), isPublic? }` | the deck |
 | `deck.delete` | `{ deckId }` | `{ id }` |
 | `deck.copy` | `{ deckId }` (a public deck) | `{ id }` of your new copy |
 | `deck.uploadDocument` / `deck.generateCards` | see `upload-pdf.tsx` | |
