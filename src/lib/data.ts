@@ -2,6 +2,7 @@ import "server-only";
 
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { type DeckProgress, toDeckProgress } from "@/lib/progress";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -20,10 +21,44 @@ export async function getMyDecks() {
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(error.message);
+
+  const progressByDeck = await getProgressByDeck(user.id);
   return data.map(({ cards, ...deck }) => ({
     ...deck,
     cardCount: cards[0]?.count ?? 0,
+    progress: toDeckProgress(progressByDeck.get(deck.id)),
   }));
+}
+
+/** Study progress for every deck you own, keyed by deck id. */
+async function getProgressByDeck(userId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("deck_progress")
+    .select("*")
+    .eq("owner_id", userId);
+
+  if (error) throw new Error(error.message);
+  return new Map(data.map((row) => [row.deck_id, row]));
+}
+
+/** Study progress for one deck you own. */
+export async function getDeckProgress(deckId: string): Promise<DeckProgress> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("deck_progress")
+    .select("*")
+    .eq("deck_id", deckId)
+    .eq("owner_id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    // Runs alongside getMyDeckWithCards, so treat a malformed id the same way (404, not 500).
+    if (error.code === "22P02") notFound();
+    throw new Error(error.message);
+  }
+  return toDeckProgress(data ?? undefined);
 }
 
 export async function getMyDeckWithCards(deckId: string) {

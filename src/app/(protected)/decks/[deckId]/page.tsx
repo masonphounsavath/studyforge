@@ -2,12 +2,17 @@ import Link from "next/link";
 import { AddCardForm } from "@/components/add-card-form";
 import { CardItem } from "@/components/card-item";
 import { DeleteDeckButton } from "@/components/delete-deck-button";
+import { ProgressBar } from "@/components/progress-bar";
 import { UploadPdf } from "@/components/upload-pdf";
-import { getMyDeckWithCards } from "@/lib/data";
+import { getDeckProgress, getMyDeckWithCards } from "@/lib/data";
+import { masteryPercent } from "@/lib/progress";
 
 export default async function DeckPage({ params }: PageProps<"/decks/[deckId]">) {
   const { deckId } = await params;
-  const deck = await getMyDeckWithCards(deckId);
+  const [deck, progress] = await Promise.all([
+    getMyDeckWithCards(deckId),
+    getDeckProgress(deckId),
+  ]);
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
@@ -35,6 +40,23 @@ export default async function DeckPage({ params }: PageProps<"/decks/[deckId]">)
           {deck.cards.length} {deck.cards.length === 1 ? "card" : "cards"}
         </p>
       </div>
+
+      {progress.total > 0 && (
+        <section
+          aria-label="Deck progress"
+          className="flex flex-col gap-2 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+            <span>
+              <span className="font-semibold">{masteryPercent(progress)}%</span> mastered
+            </span>
+            <span className="text-zinc-500">
+              {progress.due === 0 ? "Nothing due" : `${progress.due} due for review`}
+            </span>
+          </div>
+          <ProgressBar progress={progress} />
+        </section>
+      )}
 
       <UploadPdf deckId={deck.id} userId={deck.owner_id} initialCardCount={deck.cards.length} />
 

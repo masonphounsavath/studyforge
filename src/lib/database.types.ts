@@ -12,6 +12,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "17.1"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       cards: {
@@ -41,6 +66,13 @@ export type Database = {
           source?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "cards_deck_id_fkey"
+            columns: ["deck_id"]
+            isOneToOne: false
+            referencedRelation: "deck_progress"
+            referencedColumns: ["deck_id"]
+          },
           {
             foreignKeyName: "cards_deck_id_fkey"
             columns: ["deck_id"]
@@ -85,8 +117,22 @@ export type Database = {
             foreignKeyName: "deck_copies_copied_deck_id_fkey"
             columns: ["copied_deck_id"]
             isOneToOne: true
+            referencedRelation: "deck_progress"
+            referencedColumns: ["deck_id"]
+          },
+          {
+            foreignKeyName: "deck_copies_copied_deck_id_fkey"
+            columns: ["copied_deck_id"]
+            isOneToOne: true
             referencedRelation: "decks"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deck_copies_original_deck_id_fkey"
+            columns: ["original_deck_id"]
+            isOneToOne: false
+            referencedRelation: "deck_progress"
+            referencedColumns: ["deck_id"]
           },
           {
             foreignKeyName: "deck_copies_original_deck_id_fkey"
@@ -216,12 +262,41 @@ export type Database = {
           reviewed_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "review_logs_card_id_fkey"
             columns: ["card_id"]
             isOneToOne: false
             referencedRelation: "cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "review_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deck_progress: {
+        Row: {
+          deck_id: string | null
+          due_cards: number | null
+          learning_cards: number | null
+          mastered_cards: number | null
+          new_cards: number | null
+          owner_id: string | null
+          total_cards: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "decks_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -357,6 +432,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },
