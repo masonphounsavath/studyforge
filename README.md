@@ -53,4 +53,3 @@ npm run dev                        # http://localhost:3000
 npm test                           # unit tests (Vitest)
 ```
 
-Front-end contributors: see [`docs/FRONTEND.md`](docs/FRONTEND.md).

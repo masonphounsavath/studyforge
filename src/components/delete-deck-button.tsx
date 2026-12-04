@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
@@ -7,7 +8,11 @@ import { ErrorText } from "@/components/error-text";
 import { formatError } from "@/lib/format-error";
 import { useTRPC } from "@/trpc/client";
 
-export function DeleteDeckButton({ deckId }: { deckId: string }) {
+export function DeleteDeckButton({
+  deckId,
+}: {
+  deckId: string;
+}) {
   const trpc = useTRPC();
   const router = useRouter();
 
@@ -21,13 +26,14 @@ export function DeleteDeckButton({ deckId }: { deckId: string }) {
   );
 
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="flex min-w-0 flex-col items-start gap-3">
       <ConfirmDeleteButton
         label="Delete deck"
         confirmText="Delete this deck and all its cards?"
         onConfirm={() => deleteDeck.mutate({ deckId })}
         pending={deleteDeck.isPending}
       />
+
       <ErrorText>{formatError(deleteDeck.error)}</ErrorText>
     </div>
   );
